@@ -351,6 +351,22 @@ for (const name of ['cover', 'puzzle', 'talk', 'ending']) {
 await page.goto(`http://127.0.0.1:${port}/?shot=ending&seed=1`);
 await page.waitForFunction(() => window.__shotReady, null, { timeout: 10000 });
 check('the ending shot is staged in the gallery', await page.evaluate(() => window.__game.world.scene === 'gallery'));
+// v4: the ending shot must show the gallery, not a win card. Sample the
+// canvas itself: the frame's centre is sea and beam now (bright), and the
+// lens core above the banner is bright too. The old centre card was dark
+// navy at both points.
+const centrePx = await page.evaluate(() => {
+  const c = document.getElementById('game');
+  const d = c.getContext('2d').getImageData(640, 450, 1, 1).data;
+  return d[0] + d[1] + d[2];
+});
+check('the ending shot shows the sea and beam at its centre, not a card', centrePx > 150, `centre rgb sum=${centrePx}`);
+const lensPx = await page.evaluate(() => {
+  const c = document.getElementById('game');
+  const d = c.getContext('2d').getImageData(640, 220, 1, 1).data;
+  return d[0] + d[1] + d[2];
+});
+check('the great lens stays bright above the win banner', lensPx > 450, `lens rgb sum=${lensPx}`);
 check('no console errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 await browser.close();
