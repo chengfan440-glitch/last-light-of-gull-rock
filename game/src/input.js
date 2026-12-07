@@ -30,6 +30,12 @@ export function hoverLabel(world, x, y) {
     case 'lamp': return 'Look at the great lamp';
     case 'window': return 'Look out at the sea';
     case 'telescope': return 'Peer through the brass telescope';
+    case 'stair': return 'Climb the iron stair to the gallery';
+    case 'lens': return world.flags.lensPolished ? 'Aim the great lens' : 'Polish the great lens';
+    case 'gallerydoor': return world.flags.doorOpen ? 'Look out the gallery door' : 'Open the gallery door';
+    case 'signal': return 'Flash the signal lamp at the steamer';
+    case 'tube': return 'Speak down the tube to Marlow';
+    case 'stairdown': return 'Climb back down to the lamp room';
     default: return `Use ${spot.label}`;
   }
 }

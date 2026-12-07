@@ -37,12 +37,36 @@ export function marlowLines(stage, flags) {
       if (flags.shipSpotted) lines.push('That steamer is closer than my last birthday. Hurry, girl.');
       return lines;
     }
+    case 4:
+      return [
+        'She burns! Oh, Wren, she burns — but the beam is crooked as a dog’s hind leg.',
+        'Climb the iron stair to the gallery. Polish the lens, aim her true, and the sea will see us.',
+      ];
+    case 5:
+      return [
+        'The lens shines like held sunlight — I can see it from down here.',
+        'Now aim her. The beam must sweep the sea, not the sky.',
+      ];
     default:
       return [
         'There she is… Look at her burn, Wren.',
         'The light is yours now. Keep her lit, and keep her honest.',
       ];
   }
+}
+
+// What Marlow says down the speaking tube, from the lamp room below.
+export function marlowTubeLines(progress, flags) {
+  const lines = [];
+  if (progress >= 5) {
+    lines.push('I can see the lens shining from the yard, girl! Now aim her true.');
+    lines.push('Turn her till the beam finds the water — the sea is waiting, and so is that steamer.');
+  } else {
+    lines.push('Wren? That you up there? The speaking tube works, then.');
+    lines.push('Polish the lens, girl — and mind the wind on the gallery. She bites up there.');
+  }
+  if (flags.steamerSignalled) lines.push('The steamer answered your signal? Good. They will find a lighthouse, not a ruin.');
+  return lines;
 }
 
 // What Marlow says when you talk to him at the window, watching the sea.
@@ -121,6 +145,9 @@ export function logbookEntries(progress, flags = {}) {
   if (flags.fuseBorrowed) entries.push('Dec 7 — Borrowed the fuse while Marlow watched the sea. He saw. He said nothing.');
   if (progress >= 2) entries.push('Dec 7 — Power hums again. The walls remember the sound.');
   if (progress >= 3) entries.push('Dec 7 — The gear turns! She sputters for oil. Nearly there, nearly there.');
-  if (progress >= 4) entries.push('Dec 7 — SHE BURNS. The light is Wren’s now. — M.');
+  if (progress >= 4) entries.push('Dec 7 — SHE BURNS. But the beam is crooked — the lens waits in the gallery, clouded with a season of dust.');
+  if (flags.lensPolished) entries.push('Dec 7 — The lens polished bright. Now aim her true, and the sea will see us.');
+  if (flags.steamerSignalled) entries.push('Dec 7 — Signalled the steamer from the gallery lamp. Three long, three short — and she answered with her horn.');
+  if (flags.lensAligned) entries.push('Dec 7 — THE BEAM SWEEPS THE SEA. The light is Wren’s now. — M.');
   return entries;
 }

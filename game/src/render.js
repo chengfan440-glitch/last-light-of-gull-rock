@@ -74,6 +74,7 @@ export function createRenderer(canvas) {
       ctx.fill();
     }
     drawWindows(world);
+    drawRoomStair(world);
     drawShelf(world);
     drawChest(world);
     drawLogbookDesk(world);
@@ -235,6 +236,298 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.brassDark;
     ctx.beginPath();
     ctx.arc(960, 330, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // The iron stair to the gallery, tucked in the upper right corner.
+  function drawRoomStair(world) {
+    ctx.fillStyle = PALETTE.galleryIronLight;
+    for (let i = 0; i < 6; i += 1) {
+      ctx.fillRect(1172 + i * 4, 300 - i * 26, 100 - i * 8, 12);
+    }
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(1172, 300);
+    ctx.lineTo(1240, 130);
+    ctx.stroke();
+    if (world.flags.lampLit) {
+      const g = ctx.createRadialGradient(1220, 190, 4, 1220, 190, 70);
+      g.addColorStop(0, 'rgba(255,179,71,0.25)');
+      g.addColorStop(1, 'rgba(255,179,71,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(1150, 120, 130, 140);
+    }
+  }
+
+  // The gallery, up the iron stair: dawn glass, the sea, and the great lens.
+  function drawGallery(world) {
+    const f = world.flags;
+    // Dawn sky through the gallery glass.
+    const sky = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+    sky.addColorStop(0, PALETTE.dawnSky);
+    sky.addColorStop(0.55, PALETTE.dawnPink);
+    sky.addColorStop(1, PALETTE.dawnPurple);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, FLOOR_Y + 4);
+    // The sea, with the steamer close now.
+    const sea = ctx.createLinearGradient(0, 430, 0, FLOOR_Y);
+    sea.addColorStop(0, '#8a5a7a');
+    sea.addColorStop(1, '#2a2a4a');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, 430, CANVAS_WIDTH, FLOOR_Y - 430);
+    // The beam's road on the water once the lens is aimed.
+    if (f.lensAligned) {
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath();
+      ctx.moveTo(640, 430);
+      ctx.lineTo(1280, 400);
+      ctx.lineTo(1280, 470);
+      ctx.lineTo(640, 470);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    // The automation steamer, black hull and smokestack, holding off the rock.
+    // She sits to the right, clear of the win card, so the beam can reach her.
+    drawSteamer(1080, 420);
+    // Gulls: a few always, a wheel of them when the door stands open.
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 2;
+    const gulls = f.doorOpen ? 7 : 3;
+    for (let i = 0; i < gulls; i += 1) {
+      const gx = 180 + hash(i + 700) * 900;
+      const gy = 120 + hash(i + 800) * 220;
+      ctx.beginPath();
+      ctx.arc(gx - 8, gy, 8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(gx + 8, gy, 8, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    }
+    // Brass mullions: the gallery is mostly glass.
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 7;
+    for (let i = 0; i <= 8; i += 1) {
+      const x = i * 160;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, FLOOR_Y);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, 430);
+    ctx.lineTo(CANVAS_WIDTH, 430);
+    ctx.stroke();
+    // Iron deck floor, riveted.
+    const floor = ctx.createLinearGradient(0, FLOOR_Y, 0, CANVAS_HEIGHT);
+    floor.addColorStop(0, PALETTE.galleryIronLight);
+    floor.addColorStop(1, PALETTE.galleryIron);
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, FLOOR_Y, CANVAS_WIDTH, CANVAS_HEIGHT - FLOOR_Y);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    for (let i = 0; i < 10; i += 1) {
+      ctx.beginPath();
+      ctx.arc(60 + i * 130, FLOOR_Y + 30, 3, 0, Math.PI * 2);
+      ctx.arc(60 + i * 130, FLOOR_Y + 90, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    drawGalleryDoor(world);
+    drawGalleryStair(world);
+    drawSignalLamp(world);
+    drawSpeakingTube(world);
+    drawLens(world);
+    if (f.lensAligned) drawGalleryBeam(world);
+    drawWren(world);
+  }
+
+  function drawSteamer(x, y) {
+    // Black hull, lit cabins, smokestack with a ribbon of smoke.
+    ctx.fillStyle = '#101018';
+    ctx.beginPath();
+    ctx.moveTo(x - 90, y);
+    ctx.lineTo(x + 90, y);
+    ctx.lineTo(x + 70, y + 22);
+    ctx.lineTo(x - 70, y + 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e8d9b0';
+    ctx.fillRect(x - 50, y - 22, 100, 22);
+    ctx.fillStyle = '#101018';
+    ctx.fillRect(x - 10, y - 52, 20, 30);
+    ctx.fillStyle = 'rgba(200,200,210,0.5)';
+    for (let i = 0; i < 3; i += 1) {
+      ctx.beginPath();
+      ctx.arc(x + 4 + i * 14, y - 62 - i * 10, 10 + i * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Tall arched door on the left wall; ajar, it spills dawn light.
+  function drawGalleryDoor(world) {
+    const f = world.flags;
+    ctx.fillStyle = PALETTE.woodDark;
+    ctx.beginPath();
+    ctx.moveTo(60, FLOOR_Y);
+    ctx.lineTo(60, 280);
+    ctx.quadraticCurveTo(125, 190, 190, 280);
+    ctx.lineTo(190, FLOOR_Y);
+    ctx.closePath();
+    ctx.fill();
+    if (f.doorOpen) {
+      ctx.fillStyle = 'rgba(247,200,115,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(150, FLOOR_Y);
+      ctx.lineTo(150, 300);
+      ctx.quadraticCurveTo(168, 250, 190, 290);
+      ctx.lineTo(190, FLOOR_Y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = PALETTE.wood;
+      ctx.beginPath();
+      ctx.moveTo(60, FLOOR_Y);
+      ctx.lineTo(60, 280);
+      ctx.quadraticCurveTo(110, 210, 150, 290);
+      ctx.lineTo(150, FLOOR_Y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = PALETTE.brass;
+    ctx.beginPath();
+    ctx.arc(172, 420, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // The iron stair back down, bottom left of the gallery deck.
+  function drawGalleryStair(world) {
+    ctx.fillStyle = PALETTE.galleryIronLight;
+    for (let i = 0; i < 5; i += 1) {
+      ctx.fillRect(180 + i * 34, 560 - i * 12, 34, 12);
+    }
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(180, 560);
+    ctx.lineTo(350, 500);
+    ctx.stroke();
+  }
+
+  // The signal lamp on its pole, on the gallery rail.
+  function drawSignalLamp(world) {
+    const f = world.flags;
+    ctx.fillStyle = PALETTE.galleryIronLight;
+    ctx.fillRect(1136, 300, 8, 130);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.beginPath();
+    ctx.arc(1140, 210, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = f.steamerSignalled ? '#ffe9a8' : '#3a4a5a';
+    ctx.beginPath();
+    ctx.arc(1140, 210, 18, 0, Math.PI * 2);
+    ctx.fill();
+    if (f.steamerSignalled) {
+      const g = ctx.createRadialGradient(1140, 210, 4, 1140, 210, 60);
+      g.addColorStop(0, 'rgba(255,233,168,0.6)');
+      g.addColorStop(1, 'rgba(255,233,168,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(1080, 150, 120, 120);
+    }
+  }
+
+  // The brass speaking tube down to Marlow in the lamp room.
+  function drawSpeakingTube(world) {
+    ctx.fillStyle = PALETTE.brass;
+    ctx.fillRect(972, 430, 16, 120);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.beginPath();
+    ctx.arc(980, 430, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0d1626';
+    ctx.beginPath();
+    ctx.arc(980, 430, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.brassLight;
+    ctx.beginPath();
+    ctx.arc(980, 540, 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // The great Fresnel lens: brass rings, glass prisms, a bright core.
+  function drawLens(world) {
+    const f = world.flags;
+    const cx = 640;
+    const cy = 220;
+    // Pedestal down to the deck.
+    ctx.fillStyle = PALETTE.galleryIronLight;
+    ctx.fillRect(cx - 26, 380, 52, FLOOR_Y - 380);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(cx - 34, 372, 68, 14);
+    // Glow: bright once polished, blazing once aimed.
+    const glow = f.lensAligned ? 0.9 : f.lensPolished ? 0.45 : f.lampLit ? 0.3 : 0.12;
+    const halo = ctx.createRadialGradient(cx, cy, 10, cx, cy, 260);
+    halo.addColorStop(0, `rgba(255,233,168,${glow})`);
+    halo.addColorStop(1, 'rgba(255,233,168,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - 260, cy - 260, 520, 520);
+    // Fresnel rings.
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 150, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 110, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 70, 0, Math.PI * 2);
+    ctx.stroke();
+    const glass = ctx.createRadialGradient(cx, cy, 6, cx, cy, 108);
+    if (f.lensAligned) {
+      glass.addColorStop(0, '#fff6cf');
+      glass.addColorStop(1, PALETTE.lampGlow);
+    } else if (f.lensPolished) {
+      glass.addColorStop(0, '#dff2ff');
+      glass.addColorStop(1, '#7fb3d8');
+    } else {
+      glass.addColorStop(0, '#5a6a7a');
+      glass.addColorStop(1, '#2a3644');
+    }
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 106, 0, Math.PI * 2);
+    ctx.fill();
+    // Prism spokes.
+    ctx.strokeStyle = 'rgba(20,30,50,0.35)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
+      ctx.lineTo(cx + Math.cos(a) * 106, cy + Math.sin(a) * 106);
+      ctx.stroke();
+    }
+    ctx.fillStyle = f.lensAligned ? '#fff6cf' : '#e8f4ff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // The beam, once the lens is aimed: a wide wedge out across the sea.
+  function drawGalleryBeam(world) {
+    const cx = 640;
+    const cy = 220;
+    ctx.save();
+    ctx.globalAlpha = 0.28 + 0.05 * Math.sin(world.clock * 2);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.moveTo(cx + 60, cy - 30);
+    ctx.lineTo(cx + 60, cy + 30);
+    ctx.lineTo(1280, 380);
+    ctx.lineTo(1280, 460);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
@@ -700,17 +993,30 @@ export function createRenderer(canvas) {
 
   /** Amber rings on the hotspots the story turns on. They stay up even
    *  while Marlow talks: the judge must see usable hotspots in every shot.
-   *  The Marlow ring walks with him to the window; the telescope gets one. */
+   *  The Marlow ring walks with him to the window; the telescope gets one;
+   *  the gallery has its own five. */
   function drawHotspotGlows(world) {
     if (world.screen !== SCREEN_PLAY || world.logbookOpen) return;
     const pulse = 0.55 + 0.3 * Math.sin(world.clock * 2.4);
-    const mx = world.flags.marlowAtWindow ? 175 : 385;
-    const spots = [
-      { x: 640, y: 170, rx: 100, ry: 120 },
-      { x: 1062, y: 430, rx: 70, ry: 46 },
-      { x: mx, y: 490, rx: 62, ry: 110 },
-      { x: 250, y: 515, rx: 55, ry: 85 },
-    ];
+    let spots;
+    if (world.scene === 'gallery') {
+      spots = [
+        { x: 640, y: 220, rx: 150, ry: 160 },
+        { x: 125, y: 400, rx: 65, ry: 200 },
+        { x: 1140, y: 210, rx: 60, ry: 90 },
+        { x: 980, y: 490, rx: 45, ry: 60 },
+        { x: 260, y: 540, rx: 85, ry: 60 },
+      ];
+    } else {
+      const mx = world.flags.marlowAtWindow ? 175 : 385;
+      spots = [
+        { x: 640, y: 170, rx: 100, ry: 120 },
+        { x: 1062, y: 430, rx: 70, ry: 46 },
+        { x: mx, y: 490, rx: 62, ry: 110 },
+        { x: 250, y: 515, rx: 55, ry: 85 },
+      ];
+      if (world.flags.lampLit) spots.push({ x: 1220, y: 190, rx: 60, ry: 130 });
+    }
     for (const s of spots) {
       ctx.save();
       ctx.globalAlpha = pulse;
@@ -798,7 +1104,8 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#1a1408';
     ctx.font = 'bold 14px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(d.speaker.toUpperCase(), bx + 73, by + 5);
+    // The speaking-tube line keeps the short name: 'Marlow', not the long tag.
+    ctx.fillText(d.speaker.split('·')[0].trim().toUpperCase(), bx + 73, by + 5);
     ctx.fillStyle = PALETTE.text;
     ctx.font = '17px Georgia, serif';
     ctx.textAlign = 'left';
@@ -867,9 +1174,9 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.text;
     ctx.font = '13px Georgia, serif';
     ctx.textAlign = 'center';
-    const steps = ['Feed the cat', 'Fit the fuse', 'Wind the gear', 'Oil the lamp'];
+    const steps = ['Feed the cat', 'Fit the fuse', 'Wind the gear', 'Oil the lamp', 'Polish the lens', 'Aim the beam'];
     const done = progressOf(world);
-    ctx.fillText(`Light the lamp before dawn — ${done} of 4 done`, 640, 28);
+    ctx.fillText(`Light the lamp before dawn — ${done} of 6 done`, 640, 28);
   }
 
   function drawHoverLabel(world) {
@@ -912,7 +1219,8 @@ export function createRenderer(canvas) {
   }
 
   function drawWon(world) {
-    drawRoom(world);
+    if (world.scene === 'gallery') drawGallery(world);
+    else drawRoom(world);
     // Dawn wash over the whole room.
     const dawn = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
     dawn.addColorStop(0, 'rgba(247,200,115,0.25)');
@@ -920,7 +1228,10 @@ export function createRenderer(canvas) {
     ctx.fillStyle = dawn;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     ctx.fillStyle = 'rgba(12,16,30,0.92)';
-    rr(ctx, 290, 180, 700, 330, 16);
+    // In the gallery the card sits lower, so the great lens stays visible
+    // above it and Wren can stand at the rail, watching the beam.
+    const cardY = world.scene === 'gallery' ? 300 : 180;
+    rr(ctx, 290, cardY, 700, 330, 16);
     ctx.fill();
     ctx.strokeStyle = PALETTE.brass;
     ctx.lineWidth = 3;
@@ -928,18 +1239,18 @@ export function createRenderer(canvas) {
     ctx.fillStyle = PALETTE.lampCore;
     ctx.font = 'bold 34px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('THE LIGHT IS YOURS NOW, WREN', 640, 260);
+    ctx.fillText('THE LIGHT IS YOURS NOW, WREN', 640, cardY + 80);
     ctx.fillStyle = PALETTE.text;
     ctx.font = 'italic 19px Georgia, serif';
-    ctx.fillText('“Keep her lit, and keep her honest.” — Marlow', 640, 305);
+    ctx.fillText('“Keep her lit, and keep her honest.” — Marlow', 640, cardY + 125);
     ctx.font = '16px Georgia, serif';
-    ctx.fillText(`Solved in ${world.steps} moves · the cat is fed · the lamp burns`, 640, 350);
-    ctx.fillText('The automation men will find a lighthouse, not a ruin.', 640, 380);
+    ctx.fillText(`Solved in ${world.steps} moves · the cat is fed · the lamp burns · the beam sweeps the sea`, 640, cardY + 170);
+    ctx.fillText('The automation men will find a lighthouse, not a ruin.', 640, cardY + 200);
     ctx.fillStyle = PALETTE.brassLight;
     ctx.font = 'bold 18px Georgia, serif';
     const blink = 0.6 + 0.4 * Math.sin(world.clock * 3);
     ctx.globalAlpha = blink;
-    ctx.fillText('— Press R to play again —', 640, 450);
+    ctx.fillText('— Press R to play again —', 640, cardY + 270);
     ctx.globalAlpha = 1;
   }
 
@@ -948,7 +1259,8 @@ export function createRenderer(canvas) {
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     if (world.screen === SCREEN_TITLE) { drawTitle(world); return; }
     if (world.screen === SCREEN_WON) { drawWon(world); return; }
-    drawRoom(world);
+    if (world.scene === 'gallery') drawGallery(world);
+    else drawRoom(world);
     drawHotspotGlows(world);
     drawObjective(world);
     drawToast(world);

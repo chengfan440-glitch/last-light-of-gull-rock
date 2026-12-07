@@ -10,6 +10,7 @@ import { SCREEN_PLAY, SCREEN_WON } from './world.js';
  */
 export function stageShot(name, world) {
   world.screen = SCREEN_PLAY;
+  world.scene = 'room';
   world.frozen = true;
   world.clock = 2.0;
   world.dialogue = null;
@@ -69,7 +70,8 @@ export function stageShot(name, world) {
       ],
     };
   } else if (name === 'ending') {
-    // Dawn: the lamp burns, the card is up, the night is won.
+    // Dawn in the gallery: the lens polished and aimed, the beam sweeping
+    // the sea, the steamer answering, the card is up, the night is won.
     world.flags.catFed = true;
     world.flags.fuseboxOpen = true;
     world.flags.fuseFitted = true;
@@ -78,9 +80,16 @@ export function stageShot(name, world) {
     world.flags.crankWound = true;
     world.flags.oilTaken = true;
     world.flags.lampLit = true;
+    world.flags.lensPolished = true;
+    world.flags.lensAligned = true;
+    world.flags.doorOpen = true;
+    world.flags.steamerSignalled = true;
+    world.flags.shipSpotted = true;
     world.inventory = ['crank', 'oilcan'];
-    world.steps = 9;
-    teleport(760);
+    world.steps = 12;
+    world.scene = 'gallery';
+    // Wren at the rail, right of the win card, watching the beam reach the sea.
+    teleport(1100);
     world.screen = SCREEN_WON;
     world.winT = 3;
   }

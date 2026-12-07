@@ -2,17 +2,22 @@
 // the inventory, the dialogue with Marlow, the logbook, and winning.
 // Everything the renderer paints comes from here; nothing here draws.
 
-import { FLOOR_Y, HOTSPOTS, WALK_MAX_X, WALK_MIN_X, WALK_SPEED } from './config.js';
-import { marlowChoices, marlowLines, marlowWindowLines } from './dialogue.js';
+import { FLOOR_Y, GALLERY_HOTSPOTS, HOTSPOTS, WALK_MAX_X, WALK_MIN_X, WALK_SPEED } from './config.js';
+import { marlowChoices, marlowLines, marlowTubeLines, marlowWindowLines } from './dialogue.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
 export const SCREEN_WON = 'won';
 
+/** The two rooms of the lighthouse: the lamp room below, the gallery above. */
+export const SCENE_ROOM = 'room';
+export const SCENE_GALLERY = 'gallery';
+
 /** A fresh night: Wren at the door with a tin of sardines in her pocket. */
 export function createWorld() {
   return {
     screen: SCREEN_TITLE,
+    scene: SCENE_ROOM,
     clock: 0,
     frozen: false,
     wren: { x: 900, targetX: null, dir: -1, walking: false, bob: 0 },
@@ -29,6 +34,10 @@ export function createWorld() {
       shipSpotted: false,
       marlowAtWindow: false,
       fuseBorrowed: false,
+      lensPolished: false,
+      lensAligned: false,
+      doorOpen: false,
+      steamerSignalled: false,
     },
     inventory: ['sardines'],
     selected: null,
@@ -43,10 +52,11 @@ export function createWorld() {
   };
 }
 
-/** How far along the night is: 0 to 4, one per solved step. */
+/** How far along the night is: 0 to 6, one per solved step. */
 export function progressOf(world) {
   const f = world.flags;
-  return (f.catFed ? 1 : 0) + (f.fuseFitted ? 1 : 0) + (f.crankWound ? 1 : 0) + (f.lampLit ? 1 : 0);
+  return (f.catFed ? 1 : 0) + (f.fuseFitted ? 1 : 0) + (f.crankWound ? 1 : 0)
+    + (f.lampLit ? 1 : 0) + (f.lensPolished ? 1 : 0) + (f.lensAligned ? 1 : 0);
 }
 
 export function startGame(world) {
@@ -65,9 +75,17 @@ export function say(world, text) {
   world.toastT = 4;
 }
 
+/** The hotspots of the scene Wren is standing in right now. */
+export function hotspotsOf(world) {
+  return world.scene === SCENE_GALLERY ? GALLERY_HOTSPOTS : HOTSPOTS;
+}
+
 export function hotspotAt(x, y, world = null) {
-  for (let i = HOTSPOTS.length - 1; i >= 0; i -= 1) {
-    const h = HOTSPOTS[i];
+  const list = world ? hotspotsOf(world) : HOTSPOTS;
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    const h = list[i];
+    // The iron stair is only a way up once the lamp burns.
+    if (h.id === 'stair' && world && !world.flags.lampLit) continue;
     // Marlow walks to the window when he goes to watch the sea: his
     // clickable shape walks with him.
     const rect = (h.id === 'marlow' && world && world.flags.marlowAtWindow)
@@ -88,8 +106,10 @@ export function walkTo(world, x) {
 
 /** Click a hotspot: walk to its stand point, then use it in one action. */
 export function activateHotspot(world, id) {
-  const spot = HOTSPOTS.find((h) => h.id === id);
+  const spot = hotspotsOf(world).find((h) => h.id === id);
   if (!spot) return;
+  // The stair is not a way up while the lamp is dark.
+  if (id === 'stair' && !world.flags.lampLit) return;
   world.dialogue = null;
   world.logbookOpen = false;
   world.pending = { kind: 'hotspot', id };
@@ -128,10 +148,55 @@ function runHotspot(world, id) {
       }
       if (held === 'oilcan') {
         f.lampLit = true;
-        world.winT = 0;
-        say(world, 'The lamp catches. Light floods the room!');
+        say(world, 'The lamp catches! But the beam is crooked — climb to the gallery and set the lens true.');
       } else if (held) say(world, 'That will not light the lamp.');
       else say(world, 'She sputters, thirsty. Oil — the can is on the shelf.');
+      break;
+    }
+    case 'stair': {
+      if (!f.lampLit) { say(world, 'The stair to the gallery — best not climb while the lamp is dark.'); break; }
+      world.scene = SCENE_GALLERY;
+      world.wren.x = 260;
+      world.wren.targetX = null;
+      world.wren.walking = false;
+      say(world, 'Up the iron stair — the gallery, the lens, and the whole sea.');
+      break;
+    }
+    case 'stairdown': {
+      world.scene = SCENE_ROOM;
+      world.wren.x = 1180;
+      world.wren.targetX = null;
+      world.wren.walking = false;
+      say(world, 'You climb back down to the lamp room.');
+      break;
+    }
+    case 'lens': {
+      if (!f.lensPolished) {
+        f.lensPolished = true;
+        say(world, 'You polish the great lens until it shines like held sunlight.');
+      } else if (!f.lensAligned) {
+        f.lensAligned = true;
+        world.winT = 0;
+        say(world, 'The lens turns true — the beam sweeps out across the sea!');
+      } else say(world, 'The beam burns steady across the water.');
+      break;
+    }
+    case 'gallerydoor': {
+      if (!f.doorOpen) {
+        f.doorOpen = true;
+        say(world, 'The gallery door swings open — wind, gulls, and the smell of the sea.');
+      } else say(world, 'Gulls wheel past the open door.');
+      break;
+    }
+    case 'signal': {
+      if (!f.steamerSignalled) {
+        f.steamerSignalled = true;
+        say(world, 'You flash the signal lamp — three long, three short. The steamer answers with a low horn.');
+      } else say(world, 'The steamer holds her course, lamp answering lamp.');
+      break;
+    }
+    case 'tube': {
+      openTubeDialogue(world);
       break;
     }
     case 'cat': {
@@ -215,6 +280,18 @@ function openMarlowDialogue(world) {
   };
 }
 
+/** Marlow, down the speaking tube from the lamp room below. */
+function openTubeDialogue(world) {
+  world.dialogue = {
+    speaker: 'Marlow · speaking tube',
+    stage: progressOf(world),
+    lines: marlowTubeLines(progressOf(world), world.flags),
+    lineIndex: 0,
+    shown: 0,
+    choices: null,
+  };
+}
+
 /** Advance the open dialogue: next line, then choices, then close. */
 export function advanceDialogue(world) {
   const d = world.dialogue;
@@ -287,7 +364,7 @@ export function update(world, dt) {
     world.toastT -= dt;
     if (world.toastT <= 0) world.toast = '';
   }
-  if (world.flags.lampLit && world.screen === SCREEN_PLAY) {
+  if (world.flags.lensAligned && world.screen === SCREEN_PLAY) {
     world.winT += dt;
     if (world.winT > 2.6) world.screen = SCREEN_WON;
   }

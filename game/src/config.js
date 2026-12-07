@@ -40,6 +40,12 @@ export const PALETTE = {
   ropeDark: '#6e5636',
   chartSea: '#7fa3b8',
   portholeSea: '#1d4a66',
+  dawnSky: '#f7c873',
+  dawnPink: '#e08a4c',
+  dawnPurple: '#7a4a6a',
+  galleryIron: '#2e3440',
+  galleryIronLight: '#4a5568',
+  lensGlass: '#bfe3ff',
 };
 
 /** Every thing in the room the player can click. `stand` is where Wren walks to. */
@@ -53,6 +59,18 @@ export const HOTSPOTS = [
   { id: 'shelf', label: 'the oil shelf', x: 1150, y: 400, w: 110, h: 110, stand: 1200 },
   { id: 'window', label: 'the sea window', x: 60, y: 90, w: 220, h: 300, stand: 170 },
   { id: 'telescope', label: 'the brass telescope', x: 200, y: 430, w: 100, h: 170, stand: 250 },
+  // The iron stair to the gallery: only a way up once the lamp burns.
+  { id: 'stair', label: 'the iron stair to the gallery', x: 1160, y: 60, w: 120, h: 260, stand: 1200 },
+];
+
+/** What the gallery holds: the great lens, the door, the signal lamp, the
+ *  speaking tube down to Marlow, and the stair back to the lamp room. */
+export const GALLERY_HOTSPOTS = [
+  { id: 'lens', label: 'the great Fresnel lens', x: 500, y: 60, w: 280, h: 320, stand: 640 },
+  { id: 'gallerydoor', label: 'the gallery door', x: 60, y: 200, w: 130, h: 400, stand: 150 },
+  { id: 'signal', label: 'the signal lamp', x: 1080, y: 120, w: 120, h: 180, stand: 1130 },
+  { id: 'tube', label: 'the speaking tube to Marlow', x: 940, y: 430, w: 90, h: 120, stand: 980 },
+  { id: 'stairdown', label: 'the stair back down', x: 180, y: 480, w: 160, h: 120, stand: 260 },
 ];
 
 /** The four things the player can carry. `icon` picks the drawn symbol. */
