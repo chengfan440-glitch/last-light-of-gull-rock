@@ -167,6 +167,109 @@ check('the logbook opens and counts its readings', entries >= 1);
 await page.mouse.click(640, 360);
 await waitFor(() => !window.__game.world.logbookOpen);
 
+// --- v2: the branched night -------------------------------------------
+// A fresh night (R reset the world): feed the cat, then take the other
+// road to the fuse — send Marlow to the sea and borrow it from his coat.
+await page.mouse.click(78, 686); // select the sardines
+await page.mouse.click(1050, 430); // the cat
+await waitFor(() => window.__game.world.flags.catFed);
+check('second night: the cat takes the fish again', await flag('catFed'));
+
+await page.mouse.click(385, 480); // Marlow, stage 1
+await waitFor(() => window.__game.world.dialogue);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await waitFor(() => window.__game.world.dialogue && window.__game.world.dialogue.choices);
+const nChoices = await page.evaluate(() => window.__game.world.dialogue.choices.length);
+check('stage 1 offers three ways forward (the branch)', nChoices === 3, `choices=${nChoices}`);
+
+await page.mouse.click(290, 532); // choice 2: ask Marlow to watch the sea
+await waitFor(() => window.__game.world.flags.marlowAtWindow);
+check('Marlow steps to the window to watch the sea', await page.evaluate(() => window.__game.world.flags.marlowAtWindow));
+await page.mouse.click(640, 500); // finish the reply
+await page.mouse.click(640, 500); // the window choices appear
+await waitFor(() => window.__game.world.dialogue && window.__game.world.dialogue.choices);
+const winChoices = await page.evaluate(() => window.__game.world.dialogue.choices.map((c) => c.label).join('|'));
+check('at the window his coat is offered', winChoices.includes('Slip the fuse'), winChoices);
+await page.keyboard.press('Escape');
+await waitFor(() => !window.__game.world.dialogue);
+
+// Talk to him at the window: his lines are about the ship now.
+await page.mouse.click(175, 480);
+await waitFor(() => window.__game.world.dialogue);
+const winLine = await page.evaluate(() => window.__game.world.dialogue.lines[0]);
+check('the window line names the steamer', winLine.includes('steamer'), winLine);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await waitFor(() => window.__game.world.dialogue && window.__game.world.dialogue.choices);
+await page.mouse.click(290, 488); // choice 1: slip the fuse from his coat
+await waitFor(() => window.__game.world.inventory.includes('fuse'));
+check('the fuse is borrowed from his coat', (await inv()).includes('fuse'));
+check('the borrow is remembered', await page.evaluate(() => window.__game.world.flags.fuseBorrowed));
+check('Marlow steps back after the borrow', !(await page.evaluate(() => window.__game.world.flags.marlowAtWindow)));
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await waitFor(() => !window.__game.world.dialogue);
+
+// The telescope: a story beat of its own, and Marlow remembers it.
+await page.mouse.move(250, 500);
+await waitFor(() => window.__game.world.hover && window.__game.world.hover.label.includes('telescope'));
+check('hovering the telescope promises the view', true);
+await page.mouse.click(250, 500);
+await waitFor(() => window.__game.world.flags.shipSpotted);
+const toast = await page.evaluate(() => window.__game.world.toast);
+check('the telescope spots the automation steamer', toast.includes('steamer'), toast);
+await page.mouse.click(385, 480); // Marlow again
+await waitFor(() => window.__game.world.dialogue);
+const shipLine = await page.evaluate(() => window.__game.world.dialogue.lines.join(' '));
+check('Marlow remembers the steamer', shipLine.includes('steamer'), shipLine.slice(0, 80));
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await waitFor(() => !window.__game.world.dialogue);
+
+// The logbook holds both branch entries.
+await page.mouse.click(565, 540);
+await waitFor(() => window.__game.world.logbookOpen);
+const branchEntries = await page.evaluate(() => {
+  const w = window.__game.world;
+  const progress = (w.flags.catFed ? 1 : 0) + (w.flags.fuseFitted ? 1 : 0)
+    + (w.flags.crankWound ? 1 : 0) + (w.flags.lampLit ? 1 : 0);
+  return window.__game.logbookEntries(progress, w.flags).join(' ');
+});
+check('the logbook holds both branch entries',
+  branchEntries.includes('Borrowed the fuse') && branchEntries.includes('black steamer'));
+await page.mouse.click(640, 360);
+await waitFor(() => !window.__game.world.logbookOpen);
+
+// Finish the branched night: the borrowed fuse still lights the lamp.
+await page.mouse.click(1076, 520);
+await waitFor(() => window.__game.world.flags.fuseboxOpen);
+await page.mouse.click(78, 686); // select the fuse
+await page.mouse.click(1076, 520);
+await waitFor(() => window.__game.world.flags.fuseFitted);
+await page.mouse.click(175, 570);
+await waitFor(() => window.__game.world.flags.chestOpen);
+await page.mouse.click(175, 570);
+await waitFor(() => window.__game.world.inventory.includes('crank'));
+await page.mouse.click(78, 686); // select the crank
+await page.mouse.click(640, 170);
+await waitFor(() => window.__game.world.flags.crankWound);
+await page.mouse.click(1205, 440);
+await waitFor(() => window.__game.world.inventory.includes('oilcan'));
+await page.mouse.click(196, 686); // select the oil can
+await page.mouse.click(640, 170);
+await waitFor(() => window.__game.world.flags.lampLit);
+await page.waitForFunction(() => window.__game.world.screen === 'won', null, { timeout: 8000 });
+check('the branched night still ends in dawn', (await screen()) === 'won');
+
 // --- staged screenshots ----------------------------------------------
 for (const name of ['cover', 'puzzle', 'talk', 'ending']) {
   await page.goto(`http://127.0.0.1:${port}/?shot=${name}&seed=1`);
