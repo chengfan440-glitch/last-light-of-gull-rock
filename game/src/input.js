@@ -19,16 +19,17 @@ export function hoverLabel(world, x, y) {
   if (world.logbookOpen) return 'Close the logbook';
   const item = slotAt(world, x, y);
   if (item) return world.selected === item ? `Put away ${itemName(item)}` : `Take ${itemName(item)} in hand`;
-  const spot = hotspotAt(x, y);
+  const spot = hotspotAt(x, y, world);
   if (!spot) return 'Walk here';
   if (world.selected) return `Use ${itemName(world.selected)} on ${spot.label}`;
   switch (spot.id) {
-    case 'marlow': return 'Talk to Marlow, the old keeper';
+    case 'marlow': return world.flags.marlowAtWindow ? 'Search Marlow’s coat' : 'Talk to Marlow, the old keeper';
     case 'logbook': return "Read the keeper's logbook";
     case 'chest': return 'Open the tool chest';
     case 'cat': return 'Shove the lamp-room cat';
     case 'lamp': return 'Look at the great lamp';
     case 'window': return 'Look out at the sea';
+    case 'telescope': return 'Peer through the brass telescope';
     default: return `Use ${spot.label}`;
   }
 }
@@ -37,7 +38,7 @@ export function hoverLabel(world, x, y) {
 export function cursorFor(world, x, y) {
   if (world.screen !== SCREEN_PLAY) return 'pointer';
   if (world.dialogue || world.logbookOpen) return 'pointer';
-  if (slotAt(world, x, y) || hotspotAt(x, y)) return 'pointer';
+  if (slotAt(world, x, y) || hotspotAt(x, y, world)) return 'pointer';
   return 'default';
 }
 
@@ -55,7 +56,7 @@ export function clickAt(world, x, y) {
   if (world.logbookOpen) { world.logbookOpen = false; return; }
   const item = slotAt(world, x, y);
   if (item) { selectItem(world, item); return; }
-  const spot = hotspotAt(x, y);
+  const spot = hotspotAt(x, y, world);
   if (spot) activateHotspot(world, spot.id);
   else walkTo(world, x);
 }

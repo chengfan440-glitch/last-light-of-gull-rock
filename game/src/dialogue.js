@@ -11,21 +11,32 @@ export function marlowLines(stage, flags) {
         'Three nights dark, Wren. The lamp will not wake, and the automation men come at dawn.',
         'Light her before they arrive, and this rock is yours. Fail, and she is scrap.',
       ];
-    case 1:
-      return [
+    case 1: {
+      const lines = [
         'You moved the beast! That cat has owned the fuse box since I was your age.',
         'The socket is empty, mind. A fuse would wake the walls — if you have one.',
       ];
-    case 2:
-      return [
+      if (flags.shipSpotted) {
+        lines.push('And that black steamer out there — the automation men, come early. We have hours, not days.');
+      }
+      return lines;
+    }
+    case 2: {
+      const lines = [
         'Power is back in her veins, I can feel it in the floorboards.',
         'Now the winding gear. The crank handle is in the tool chest, where I left it.',
       ];
-    case 3:
-      return [
+      if (flags.shipSpotted) lines[1] = 'Now the winding gear — and mind that steamer on the horizon. Dawn will not wait.';
+      return lines;
+    }
+    case 3: {
+      const lines = [
         'She sputters! Oh, she wants to burn, Wren, she wants it badly.',
         'Oil, now. The can is on the shelf by the window. One good drink.',
       ];
+      if (flags.shipSpotted) lines.push('That steamer is closer than my last birthday. Hurry, girl.');
+      return lines;
+    }
     default:
       return [
         'There she is… Look at her burn, Wren.',
@@ -34,8 +45,34 @@ export function marlowLines(stage, flags) {
   }
 }
 
+// What Marlow says when you talk to him at the window, watching the sea.
+export function marlowWindowLines(flags) {
+  return [
+    'The steamer is making straight for the rock. Black smoke, no flag.',
+    'They mean to take her at dawn, lamp or no lamp. My coat is behind me, if you need anything from it.',
+  ];
+}
+
 // The choices Marlow offers, once his lines are done. Each has one reply.
 export function marlowChoices(stage, flags) {
+  // At the window his back is turned: the fuse is yours to borrow.
+  if (flags.marlowAtWindow) {
+    const out = [
+      {
+        label: 'Slip the fuse from his coat',
+        effect: 'borrowFuse',
+        reply: 'Borrowed, not stolen. He saw. He said nothing.',
+      },
+    ];
+    if (!flags.shipSpotted) {
+      out.push({
+        label: 'Ask about the ship',
+        effect: 'shipTalk',
+        reply: 'Black hull, no flag, coming straight on. The automation men, and early.',
+      });
+    }
+    return out;
+  }
   if (stage === 0 && !flags.fuseGiven) {
     return [
       {
@@ -55,7 +92,17 @@ export function marlowChoices(stage, flags) {
       {
         label: 'Ask about the fuse',
         effect: 'fuse',
-        reply: 'Coat pocket, like I said. Spare fuse. The mice may have had a nibble.',
+        reply: 'You fed the beast, so you have earned it. Coat pocket — the spare fuse is yours.',
+      },
+      {
+        label: 'Ask Marlow to watch the sea',
+        effect: 'window',
+        reply: 'Aye. If that steamer is what I think it is, I had better see it with my own eyes.',
+      },
+      {
+        label: 'Ask about the cat',
+        effect: 'catHint',
+        reply: 'Fish is the only key I know — and you already turned it, clever girl.',
       },
     ];
   }
@@ -63,13 +110,15 @@ export function marlowChoices(stage, flags) {
 }
 
 // The keeper's logbook, worth re-reading: the last entry changes as you work.
-export function logbookEntries(progress) {
+export function logbookEntries(progress, flags = {}) {
   const entries = [
     'Oct 12 — Storm took the east shutter. Patched with tar and stubbornness.',
     'Nov 3 — The cat has claimed the fuse box. I have stopped arguing.',
     'Dec 6 — Last night before the automation men. If the lamp will not wake, Gull Rock goes dark for good.',
   ];
   if (progress >= 1) entries.push('Dec 7 — Wren fed the beast. The fuse box is open. The girl has a steady hand.');
+  if (flags.shipSpotted) entries.push('Dec 7 — A black steamer on the horizon. The automation men, come early. Dawn will not wait.');
+  if (flags.fuseBorrowed) entries.push('Dec 7 — Borrowed the fuse while Marlow watched the sea. He saw. He said nothing.');
   if (progress >= 2) entries.push('Dec 7 — Power hums again. The walls remember the sound.');
   if (progress >= 3) entries.push('Dec 7 — The gear turns! She sputters for oil. Nearly there, nearly there.');
   if (progress >= 4) entries.push('Dec 7 — SHE BURNS. The light is Wren’s now. — M.');

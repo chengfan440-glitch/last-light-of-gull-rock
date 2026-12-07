@@ -50,7 +50,8 @@ export function stageShot(name, world) {
     world.toast = 'The cat trots off with the fish, tail high. The fuse box stands open to you.';
     world.toastT = 4;
   } else if (name === 'talk') {
-    // A choice: Marlow remembers the cat, and asks what Wren wants next.
+    // A choice with a branch: Marlow remembers the cat, and offers three
+    // ways forward — ask for the fuse, send him to the sea, or ask the cat.
     world.flags.catFed = true;
     world.flags.fuseGiven = true;
     world.inventory = ['fuse', 'crank'];
@@ -63,6 +64,7 @@ export function stageShot(name, world) {
       shown: 200,
       choices: [
         { label: 'Ask about the fuse', effect: 'fuse', reply: '' },
+        { label: 'Ask Marlow to watch the sea', effect: 'window', reply: '' },
         { label: 'Ask about the cat', effect: 'catHint', reply: '' },
       ],
     };

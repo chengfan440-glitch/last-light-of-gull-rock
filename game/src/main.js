@@ -9,6 +9,7 @@
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './config.js';
 import { createAudio, playClick, playPickup, playPurr, playWin } from './audio.js';
+import { logbookEntries } from './dialogue.js';
 import { createWorld, update, SCREEN_PLAY } from './world.js';
 import { createRenderer } from './render.js';
 import { clickAt, cursorFor, hoverLabel, keyDown } from './input.js';
@@ -61,7 +62,7 @@ window.addEventListener('keydown', (event) => {
 });
 
 // For the headless tests: the whole live game, reachable from the page.
-window.__game = { world, audio };
+window.__game = { world, audio, logbookEntries };
 
 function paint() {
   renderer.draw(world);

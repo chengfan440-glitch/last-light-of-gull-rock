@@ -36,6 +36,10 @@ export const PALETTE = {
   catGrey: '#8d99ae',
   text: '#f2ead8',
   muted: '#b9c0d4',
+  rope: '#a08050',
+  ropeDark: '#6e5636',
+  chartSea: '#7fa3b8',
+  portholeSea: '#1d4a66',
 };
 
 /** Every thing in the room the player can click. `stand` is where Wren walks to. */
@@ -48,6 +52,7 @@ export const HOTSPOTS = [
   { id: 'logbook', label: "the keeper's logbook", x: 500, y: 500, w: 130, h: 80, stand: 565 },
   { id: 'shelf', label: 'the oil shelf', x: 1150, y: 400, w: 110, h: 110, stand: 1200 },
   { id: 'window', label: 'the sea window', x: 60, y: 90, w: 220, h: 300, stand: 170 },
+  { id: 'telescope', label: 'the brass telescope', x: 200, y: 430, w: 100, h: 170, stand: 250 },
 ];
 
 /** The four things the player can carry. `icon` picks the drawn symbol. */

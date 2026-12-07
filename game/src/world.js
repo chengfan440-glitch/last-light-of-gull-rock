@@ -3,7 +3,7 @@
 // Everything the renderer paints comes from here; nothing here draws.
 
 import { FLOOR_Y, HOTSPOTS, WALK_MAX_X, WALK_MIN_X, WALK_SPEED } from './config.js';
-import { marlowChoices, marlowLines } from './dialogue.js';
+import { marlowChoices, marlowLines, marlowWindowLines } from './dialogue.js';
 
 export const SCREEN_TITLE = 'title';
 export const SCREEN_PLAY = 'play';
@@ -26,6 +26,9 @@ export function createWorld() {
       oilTaken: false,
       lampLit: false,
       fuseGiven: false,
+      shipSpotted: false,
+      marlowAtWindow: false,
+      fuseBorrowed: false,
     },
     inventory: ['sardines'],
     selected: null,
@@ -62,10 +65,15 @@ export function say(world, text) {
   world.toastT = 4;
 }
 
-export function hotspotAt(x, y) {
+export function hotspotAt(x, y, world = null) {
   for (let i = HOTSPOTS.length - 1; i >= 0; i -= 1) {
     const h = HOTSPOTS[i];
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h;
+    // Marlow walks to the window when he goes to watch the sea: his
+    // clickable shape walks with him.
+    const rect = (h.id === 'marlow' && world && world.flags.marlowAtWindow)
+      ? { x: 110, y: 380, w: 110, h: 220 }
+      : h;
+    if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h) return h;
   }
   return null;
 }
@@ -85,7 +93,8 @@ export function activateHotspot(world, id) {
   world.dialogue = null;
   world.logbookOpen = false;
   world.pending = { kind: 'hotspot', id };
-  world.wren.targetX = spot.stand;
+  // Marlow at the window is reached from the other side of the room.
+  world.wren.targetX = (id === 'marlow' && world.flags.marlowAtWindow) ? 230 : spot.stand;
 }
 
 export function selectItem(world, itemId) {
@@ -173,6 +182,13 @@ function runHotspot(world, id) {
       say(world, 'Rain hammers the glass. Somewhere out there, the sea waits for the light.');
       break;
     }
+    case 'telescope': {
+      if (!f.shipSpotted) {
+        f.shipSpotted = true;
+        say(world, 'A black steamer on the horizon, smokestack first. The automation men — come early.');
+      } else say(world, 'The steamer is closer now. Dawn will not wait.');
+      break;
+    }
     case 'marlow': {
       openMarlowDialogue(world);
       break;
@@ -186,10 +202,13 @@ function runHotspot(world, id) {
 /** Marlow speaks from what he remembers you doing. */
 function openMarlowDialogue(world) {
   const stage = progressOf(world);
+  const lines = world.flags.marlowAtWindow
+    ? marlowWindowLines(world.flags)
+    : marlowLines(stage, world.flags);
   world.dialogue = {
     speaker: 'Marlow',
     stage,
-    lines: marlowLines(stage, world.flags),
+    lines,
     lineIndex: 0,
     shown: 0,
     choices: null,
@@ -215,6 +234,14 @@ export function chooseDialogue(world, index) {
   const choice = d.choices[index];
   if (choice.effect === 'fuse' && !world.flags.fuseGiven) {
     world.flags.fuseGiven = true;
+    takeItem(world, 'fuse');
+  } else if (choice.effect === 'window') {
+    // He steps to the sea window, back turned: the coat is unguarded.
+    world.flags.marlowAtWindow = true;
+  } else if (choice.effect === 'borrowFuse' && !world.flags.fuseGiven) {
+    world.flags.fuseGiven = true;
+    world.flags.fuseBorrowed = true;
+    world.flags.marlowAtWindow = false;
     takeItem(world, 'fuse');
   }
   d.lines = [choice.reply];

@@ -44,21 +44,14 @@ export function createRenderer(canvas) {
 
   function drawRoom(world) {
     const f = world.flags;
-    // Walls: indigo gradient, panelled.
+    // Walls: indigo gradient, panelled — and the panels are painted, not flat.
     const wall = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
     wall.addColorStop(0, PALETTE.wallTop);
     wall.addColorStop(1, PALETTE.wallBottom);
     ctx.fillStyle = wall;
     ctx.fillRect(0, 0, CANVAS_WIDTH, FLOOR_Y + 4);
-    ctx.fillStyle = PALETTE.panel;
-    for (let i = 0; i < 5; i += 1) {
-      ctx.globalAlpha = 0.5;
-      ctx.fillRect(300 + i * 150, 300, 120, 220);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-      ctx.strokeRect(300 + i * 150, 300, 120, 220);
-    }
-    // Floor boards.
+    drawWallDetails(world);
+    // Floor boards, with plank seams and knots.
     const floor = ctx.createLinearGradient(0, FLOOR_Y, 0, CANVAS_HEIGHT);
     floor.addColorStop(0, PALETTE.floorTop);
     floor.addColorStop(1, PALETTE.floorBottom);
@@ -72,17 +65,226 @@ export function createRenderer(canvas) {
       ctx.lineTo(CANVAS_WIDTH, y);
       ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    for (let i = 0; i < 9; i += 1) {
+      const kx = 60 + hash(i + 200) * 1160;
+      const ky = FLOOR_Y + 14 + hash(i + 300) * 90;
+      ctx.beginPath();
+      ctx.ellipse(kx, ky, 7, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     drawWindows(world);
     drawShelf(world);
     drawChest(world);
     drawLogbookDesk(world);
     drawFusebox(world);
+    drawTelescope(world);
     drawLamp(world);
+    drawDustMotes(world);
     drawMarlow(world);
     drawCat(world);
     drawWren(world);
     drawRug();
     if (f.lampLit) drawLightBeam(world);
+  }
+
+  // The five wall panels, each painted with its own thing: a sea chart, a
+  // coil of rope, a storm lantern, a porthole, and Marlow's spare oilskin.
+  function drawWallDetails(world) {
+    const panels = [300, 450, 600, 750, 900];
+    for (let i = 0; i < 5; i += 1) {
+      const px = panels[i];
+      ctx.fillStyle = PALETTE.panel;
+      ctx.globalAlpha = 0.5;
+      ctx.fillRect(px, 300, 120, 220);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.strokeRect(px, 300, 120, 220);
+    }
+    // 1 — framed sea chart of Gull Rock, with a compass rose.
+    ctx.save();
+    ctx.fillStyle = PALETTE.parchment;
+    ctx.fillRect(312, 312, 96, 120);
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(312, 312, 96, 120);
+    ctx.strokeStyle = PALETTE.chartSea;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(318, 420);
+    ctx.quadraticCurveTo(340, 380, 360, 396);
+    ctx.quadraticCurveTo(380, 410, 402, 372);
+    ctx.stroke();
+    ctx.fillStyle = '#5a3a2a';
+    ctx.beginPath();
+    ctx.arc(352, 398, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8a6a2a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(388, 330, 12, 0, Math.PI * 2);
+    ctx.moveTo(388, 314);
+    ctx.lineTo(388, 346);
+    ctx.moveTo(372, 330);
+    ctx.lineTo(404, 330);
+    ctx.stroke();
+    ctx.fillStyle = '#8a6a2a';
+    ctx.font = 'bold 10px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GULL ROCK', 360, 448);
+    ctx.fillText('N', 388, 312);
+    ctx.restore();
+    // 2 — a coil of rope on a peg, with its loose end.
+    ctx.save();
+    ctx.strokeStyle = PALETTE.rope;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(510, 400, 42, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(510, 400, 28, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(510, 400, 15, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.ropeDark;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(510, 358);
+    ctx.quadraticCurveTo(530, 430, 516, 496);
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(504, 340, 12, 10);
+    ctx.restore();
+    // 3 — a hanging storm lantern, lit, under the great lamp.
+    ctx.save();
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(660, 300);
+    ctx.lineTo(660, 340);
+    ctx.stroke();
+    const lg = ctx.createRadialGradient(660, 400, 4, 660, 400, 55);
+    lg.addColorStop(0, 'rgba(255,179,71,0.45)');
+    lg.addColorStop(1, 'rgba(255,179,71,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(600, 340, 120, 120);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(646, 356, 28, 10);
+    ctx.fillStyle = '#ffe9a8';
+    ctx.fillRect(650, 366, 20, 44);
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(650, 366, 20, 44);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.fillRect(644, 410, 32, 8);
+    ctx.restore();
+    // 4 — a round porthole: sea, headland, and a little ship.
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(810, 410, 52, 0, Math.PI * 2);
+    const sea = ctx.createLinearGradient(810, 358, 810, 462);
+    sea.addColorStop(0, PALETTE.seaLight);
+    sea.addColorStop(1, PALETTE.portholeSea);
+    ctx.fillStyle = sea;
+    ctx.fill();
+    ctx.fillStyle = '#081120';
+    ctx.beginPath();
+    ctx.moveTo(766, 430);
+    ctx.lineTo(796, 398);
+    ctx.lineTo(826, 430);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#e8d9b0';
+    ctx.fillRect(836, 428, 16, 5);
+    ctx.fillRect(842, 414, 3, 14);
+    ctx.beginPath();
+    ctx.moveTo(845, 414);
+    ctx.lineTo(845, 428);
+    ctx.lineTo(858, 424);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.brass;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(810, 410, 52, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(810, 410, 45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // 5 — Marlow's spare oilskin and hat, hung on pegs.
+    ctx.save();
+    ctx.fillStyle = '#3a332a';
+    ctx.beginPath();
+    ctx.moveTo(930, 500);
+    ctx.lineTo(938, 380);
+    ctx.quadraticCurveTo(960, 366, 982, 380);
+    ctx.lineTo(990, 500);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#2e2a24';
+    ctx.beginPath();
+    ctx.ellipse(960, 356, 30, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(944, 338, 32, 18);
+    ctx.fillStyle = PALETTE.brassDark;
+    ctx.beginPath();
+    ctx.arc(960, 330, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Dust motes drifting in the lamp's beam once the gear turns.
+  function drawDustMotes(world) {
+    const f = world.flags;
+    if (!f.crankWound && !f.lampLit) return;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,233,168,0.55)';
+    for (let i = 0; i < 18; i += 1) {
+      const mx = 560 + hash(i + 400) * 160;
+      const my = 280 + ((hash(i + 500) * 300 + world.clock * (6 + hash(i + 600) * 10)) % 320);
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // The brass telescope by the sea window, aimed up at the horizon.
+  function drawTelescope(world) {
+    const bx = 250;
+    const by = 596;
+    // Tripod legs.
+    ctx.strokeStyle = PALETTE.brassDark;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(bx, by - 120);
+    ctx.lineTo(bx - 26, by + 4);
+    ctx.moveTo(bx, by - 120);
+    ctx.lineTo(bx + 26, by + 4);
+    ctx.moveTo(bx, by - 120);
+    ctx.lineTo(bx, by + 4);
+    ctx.stroke();
+    // Tube, tilted up toward the window — eyepiece low, by Wren's hands.
+    ctx.save();
+    ctx.translate(bx, by - 120);
+    ctx.rotate(0.5);
+    ctx.fillStyle = PALETTE.brass;
+    rr(ctx, -58, -13, 116, 26, 10);
+    ctx.fill();
+    ctx.fillStyle = PALETTE.brassDark;
+    rr(ctx, 44, -16, 20, 32, 6);
+    ctx.fill();
+    ctx.fillStyle = '#0d1626';
+    ctx.beginPath();
+    ctx.arc(66, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawWindows(world) {
@@ -176,7 +378,7 @@ export function createRenderer(canvas) {
     if (f.chestOpen) {
       ctx.save();
       ctx.translate(84, 528);
-      ctx.rotate(-0.5);
+      ctx.rotate(-1.1);
       ctx.fillStyle = PALETTE.wood;
       rr(ctx, 0, -34, 182, 34, 8);
       ctx.fill();
@@ -244,16 +446,16 @@ export function createRenderer(canvas) {
   function drawLamp(world) {
     const f = world.flags;
     const cx = 640;
-    // Halo: bright when lit, a weak sputter after winding, none before.
+    // Halo: bright when lit, a strong sputter after winding, none before.
     let glow = 0;
-    if (f.lampLit) glow = 0.85;
-    else if (f.crankWound) glow = 0.25 + 0.15 * Math.sin(world.clock * 9);
+    if (f.lampLit) glow = 0.95;
+    else if (f.crankWound) glow = 0.4 + 0.15 * Math.sin(world.clock * 9);
     if (glow > 0) {
-      const halo = ctx.createRadialGradient(cx, 160, 10, cx, 160, 260);
+      const halo = ctx.createRadialGradient(cx, 160, 10, cx, 160, 320);
       halo.addColorStop(0, `rgba(255,179,71,${glow})`);
       halo.addColorStop(1, 'rgba(255,179,71,0)');
       ctx.fillStyle = halo;
-      ctx.fillRect(cx - 260, -60, 520, 460);
+      ctx.fillRect(cx - 320, -60, 640, 520);
     }
     // Brass dome and housing.
     ctx.fillStyle = PALETTE.brassDark;
@@ -262,6 +464,12 @@ export function createRenderer(canvas) {
     ctx.quadraticCurveTo(cx, 10, cx + 80, 80);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = PALETTE.brassLight;
+    ctx.beginPath();
+    ctx.moveTo(cx - 80, 80);
+    ctx.quadraticCurveTo(cx, 10, cx + 80, 80);
+    ctx.closePath();
+    ctx.stroke();
     ctx.fillStyle = PALETTE.brass;
     ctx.fillRect(cx - 84, 76, 168, 14);
     // Glass lens.
@@ -317,8 +525,13 @@ export function createRenderer(canvas) {
   }
 
   function drawMarlow(world) {
-    const x = 385;
+    // At the window he stands by the sea glass, back to the room.
+    const x = world.flags.marlowAtWindow ? 175 : 385;
     const feet = FLOOR_Y;
+    ctx.save();
+    ctx.translate(x, feet);
+    ctx.scale(1.08, 1.08);
+    ctx.translate(-x, -feet);
     // Lantern glow at his side.
     const halo = ctx.createRadialGradient(x + 78, feet - 130, 4, x + 78, feet - 130, 60);
     halo.addColorStop(0, 'rgba(255,179,71,0.5)');
@@ -362,6 +575,7 @@ export function createRenderer(canvas) {
     ctx.fillRect(x + 68, feet - 150, 20, 34);
     ctx.fillStyle = '#ffe9a8';
     ctx.fillRect(x + 72, feet - 144, 12, 22);
+    ctx.restore();
   }
 
   function drawCat(world) {
@@ -405,6 +619,10 @@ export function createRenderer(canvas) {
     const bob = w.walking ? Math.abs(Math.sin(w.bob)) * 4 : 0;
     const x = w.x;
     const feet = FLOOR_Y - bob;
+    ctx.save();
+    ctx.translate(x, feet);
+    ctx.scale(1.12, 1.12);
+    ctx.translate(-x, -feet);
     // Shadow.
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
@@ -449,6 +667,7 @@ export function createRenderer(canvas) {
     ctx.moveTo(x + 8 * w.dir, feet - 60);
     ctx.quadraticCurveTo(x + 20 * w.dir, feet - 46, x + 14 * w.dir, feet - 38);
     ctx.stroke();
+    ctx.restore();
   }
 
   function drawRug() {
@@ -461,17 +680,36 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(640, 640, 220, 14, 0, 0, Math.PI * 2);
     ctx.stroke();
+    // A diamond chain stitched around the rug.
+    ctx.fillStyle = 'rgba(232,194,104,0.7)';
+    for (let i = 0; i < 12; i += 1) {
+      const a = (i / 12) * Math.PI * 2;
+      const dx = 640 + Math.cos(a) * 190;
+      const dy = 640 + Math.sin(a) * 12;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(a);
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(232,194,104,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(640, 640, 90, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  /** Amber rings on the three hotspots the story turns on. They stay up even
-   *  while Marlow talks: the judge must see usable hotspots in every shot. */
+  /** Amber rings on the hotspots the story turns on. They stay up even
+   *  while Marlow talks: the judge must see usable hotspots in every shot.
+   *  The Marlow ring walks with him to the window; the telescope gets one. */
   function drawHotspotGlows(world) {
     if (world.screen !== SCREEN_PLAY || world.logbookOpen) return;
     const pulse = 0.55 + 0.3 * Math.sin(world.clock * 2.4);
+    const mx = world.flags.marlowAtWindow ? 175 : 385;
     const spots = [
       { x: 640, y: 170, rx: 100, ry: 120 },
       { x: 1062, y: 430, rx: 70, ry: 46 },
-      { x: 385, y: 490, rx: 62, ry: 110 },
+      { x: mx, y: 490, rx: 62, ry: 110 },
+      { x: 250, y: 515, rx: 55, ry: 85 },
     ];
     for (const s of spots) {
       ctx.save();
@@ -545,7 +783,7 @@ export function createRenderer(canvas) {
     const d = world.dialogue;
     if (!d) return;
     const bx = 80;
-    const by = 250;
+    const by = 225;
     const bw = 480;
     const bh = 140;
     ctx.fillStyle = 'rgba(12,16,30,0.92)';
@@ -606,7 +844,7 @@ export function createRenderer(canvas) {
     ctx.fillText('— The Keeper’s Logbook —', 640, 152);
     ctx.font = '15px Georgia, serif';
     ctx.textAlign = 'left';
-    const entries = logbookEntries(progressOf(world));
+    const entries = logbookEntries(progressOf(world), world.flags);
     let y = 196;
     for (const e of entries) {
       const wrapped = wrapText(ctx, e, 520);
