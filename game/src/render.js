@@ -1227,31 +1227,25 @@ export function createRenderer(canvas) {
     dawn.addColorStop(1, 'rgba(224,138,76,0.15)');
     ctx.fillStyle = dawn;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    ctx.fillStyle = 'rgba(12,16,30,0.92)';
-    // In the gallery the card sits lower, so the great lens stays visible
-    // above it and Wren can stand at the rail, watching the beam.
-    const cardY = world.scene === 'gallery' ? 300 : 180;
-    rr(ctx, 290, cardY, 700, 330, 16);
+    ctx.fillStyle = 'rgba(12,16,30,0.88)';
+    // The win banner is a slim strip along the bottom now: the old centre
+    // card hid the very scene the night was won in. The lens, the beam,
+    // the steamer and Wren at the rail all stay visible above it.
+    const bannerY = 622;
+    rr(ctx, 60, bannerY, 1160, 86, 12);
     ctx.fill();
     ctx.strokeStyle = PALETTE.brass;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = PALETTE.lampCore;
-    ctx.font = 'bold 34px Georgia, serif';
+    ctx.font = 'bold 23px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('THE LIGHT IS YOURS NOW, WREN', 640, cardY + 80);
+    ctx.fillText('THE LIGHT IS YOURS NOW, WREN', 640, bannerY + 28);
     ctx.fillStyle = PALETTE.text;
-    ctx.font = 'italic 19px Georgia, serif';
-    ctx.fillText('“Keep her lit, and keep her honest.” — Marlow', 640, cardY + 125);
-    ctx.font = '16px Georgia, serif';
-    ctx.fillText(`Solved in ${world.steps} moves · the cat is fed · the lamp burns · the beam sweeps the sea`, 640, cardY + 170);
-    ctx.fillText('The automation men will find a lighthouse, not a ruin.', 640, cardY + 200);
-    ctx.fillStyle = PALETTE.brassLight;
-    ctx.font = 'bold 18px Georgia, serif';
-    const blink = 0.6 + 0.4 * Math.sin(world.clock * 3);
-    ctx.globalAlpha = blink;
-    ctx.fillText('— Press R to play again —', 640, cardY + 270);
-    ctx.globalAlpha = 1;
+    ctx.font = 'italic 16px Georgia, serif';
+    ctx.fillText('“Keep her lit, and keep her honest.” — Marlow', 640, bannerY + 54);
+    ctx.font = '14px Georgia, serif';
+    ctx.fillText(`Solved in ${world.steps} moves · the cat is fed · the lamp burns · the beam sweeps the sea — Press R to play again`, 640, bannerY + 76);
   }
 
   function draw(state) {
