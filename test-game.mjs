@@ -144,6 +144,11 @@ await page.mouse.click(640, 170); // the great lamp
 await waitFor(() => window.__game.world.flags.crankWound);
 check('the winding gear turns', await flag('crankWound'));
 
+// The stair to the gallery is not a way up while the lamp is dark.
+await page.mouse.move(1220, 190);
+await page.waitForFunction(() => window.__game.world.hover && window.__game.world.hover.label === 'Walk here');
+check('the stair is not a way up while the lamp is dark', true);
+
 // The oil shelf, then light the lamp.
 await page.mouse.click(1205, 440);
 await waitFor(() => window.__game.world.inventory.includes('oilcan'));
@@ -152,10 +157,69 @@ await page.mouse.click(196, 686); // select the oil can (slot 1)
 await page.mouse.click(640, 170);
 await waitFor(() => window.__game.world.flags.lampLit);
 check('the lamp catches and burns', await flag('lampLit'));
+check('the lamp alone does not win the night', (await screen()) === 'play');
+
+// The gallery: climb the iron stair, now that the lamp burns.
+await page.mouse.move(1220, 190);
+await page.waitForFunction(() => window.__game.world.hover && window.__game.world.hover.label.includes('Climb the iron stair'));
+check('the stair opens once the lamp burns', true);
+await page.mouse.click(1220, 190);
+await waitFor(() => window.__game.world.scene === 'gallery');
+check('Wren climbs to the gallery, a second scene', await page.evaluate(() => window.__game.world.scene) === 'gallery');
+
+// The stair back down works, and back up again.
+await page.mouse.click(260, 540);
+await waitFor(() => window.__game.world.scene === 'room');
+check('the stair leads back down to the lamp room', true);
+await page.mouse.click(1220, 190);
+await waitFor(() => window.__game.world.scene === 'gallery');
+
+// The gallery door opens to the wind and the gulls.
+await page.mouse.click(125, 400);
+await waitFor(() => window.__game.world.flags.doorOpen);
+check('the gallery door swings open', await flag('doorOpen'));
+
+// The signal lamp answers the steamer.
+await page.mouse.click(1140, 210);
+await waitFor(() => window.__game.world.flags.steamerSignalled);
+check('the signal lamp answers the steamer', await flag('steamerSignalled'));
+
+// The speaking tube reaches Marlow below.
+await page.mouse.click(980, 490);
+await waitFor(() => window.__game.world.dialogue);
+const tubeLine = await page.evaluate(() => window.__game.world.dialogue.lines.join(' '));
+check('Marlow answers down the speaking tube', tubeLine.includes('speaking tube') || tubeLine.includes('lens'), tubeLine.slice(0, 80));
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await page.mouse.click(640, 500);
+await waitFor(() => !window.__game.world.dialogue);
+
+// Polish the lens, then aim it — the beam sweeps the sea.
+await page.mouse.move(640, 220);
+await page.waitForFunction(() => window.__game.world.hover && window.__game.world.hover.label.includes('Polish the great lens'));
+check('hovering the lens promises the polish', true);
+await page.mouse.click(640, 220);
+await waitFor(() => window.__game.world.flags.lensPolished);
+check('the great lens is polished bright', await flag('lensPolished'));
+const galleryLog = await page.evaluate(() => {
+  const w = window.__game.world;
+  const progress = (w.flags.catFed ? 1 : 0) + (w.flags.fuseFitted ? 1 : 0)
+    + (w.flags.crankWound ? 1 : 0) + (w.flags.lampLit ? 1 : 0)
+    + (w.flags.lensPolished ? 1 : 0) + (w.flags.lensAligned ? 1 : 0);
+  return window.__game.logbookEntries(progress, w.flags).join(' ');
+});
+check('the logbook holds the gallery entries',
+  galleryLog.includes('lens waits in the gallery') && galleryLog.includes('lens polished'));
+await page.mouse.click(640, 220);
+await waitFor(() => window.__game.world.flags.lensAligned);
+check('the lens turns true and the beam sweeps the sea', await flag('lensAligned'));
 await page.waitForFunction(() => window.__game.world.screen === 'won', null, { timeout: 8000 });
-check('dawn breaks: the night is won', (await screen()) === 'won');
+check('dawn breaks in the gallery: the night is won', (await screen()) === 'won');
 const steps = await page.evaluate(() => window.__game.world.steps);
-check('the win took a sensible number of moves', steps >= 8 && steps <= 20, `steps=${steps}`);
+check('the win took a sensible number of moves', steps >= 12 && steps <= 26, `steps=${steps}`);
 
 // The logbook is worth re-reading: entries grow with progress.
 await page.keyboard.press('r');
@@ -267,6 +331,13 @@ await waitFor(() => window.__game.world.inventory.includes('oilcan'));
 await page.mouse.click(196, 686); // select the oil can
 await page.mouse.click(640, 170);
 await waitFor(() => window.__game.world.flags.lampLit);
+check('the branched night lights the lamp', await flag('lampLit'));
+await page.mouse.click(1220, 190);
+await waitFor(() => window.__game.world.scene === 'gallery');
+await page.mouse.click(640, 220);
+await waitFor(() => window.__game.world.flags.lensPolished);
+await page.mouse.click(640, 220);
+await waitFor(() => window.__game.world.flags.lensAligned);
 await page.waitForFunction(() => window.__game.world.screen === 'won', null, { timeout: 8000 });
 check('the branched night still ends in dawn', (await screen()) === 'won');
 
@@ -277,6 +348,9 @@ for (const name of ['cover', 'puzzle', 'talk', 'ending']) {
   const shotScreen = await page.evaluate(() => window.__game.world.screen);
   check(`shot ${name} stages and paints`, shotScreen === 'play' || shotScreen === 'won');
 }
+await page.goto(`http://127.0.0.1:${port}/?shot=ending&seed=1`);
+await page.waitForFunction(() => window.__shotReady, null, { timeout: 10000 });
+check('the ending shot is staged in the gallery', await page.evaluate(() => window.__game.world.scene === 'gallery'));
 check('no console errors anywhere', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 await browser.close();
